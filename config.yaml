@@ -1,0 +1,136 @@
+# =====================================================================
+#  JOB DIGEST SETTINGS  -  this is the only file you need to edit.
+#  (Indentation matters in YAML: keep the two spaces and the "- " dashes.)
+# =====================================================================
+
+# Where to send the digest. Leave blank to send it to your own Gmail address.
+email_to: ""
+
+# Used for the "posted" times in the email and for the 8:00 AM schedule check.
+timezone: "America/Chicago"
+
+# How far back to look for new postings.
+lookback_hours: 24
+
+# ---------------------------------------------------------------------
+#  WHAT COUNTS AS A MATCH
+# ---------------------------------------------------------------------
+
+# A job matches if its title contains one of these (case-insensitive), or is
+# a very close misspelling/variant. "Product Manager" also catches titles like
+# "Senior Product Manager, Payments" and "Sr. Product Manager".
+# To add a title, add a new line starting with "- ".
+job_titles:
+  - Product Manager
+  - Senior Product Manager
+  - Lead Product Owner
+  - Principal Product Owner
+  - Senior Product Owner
+  - Business Process Manager
+  - Product Operations Manager
+  # - Product Owner          # <- remove the "#" to also catch plain "Product Owner"
+
+# Skip any title containing one of these words.
+exclude_title_keywords:
+  - intern
+  - internship
+  # - associate
+  # - director
+
+# 0.0 - 1.0. Higher = stricter about misspellings/variants. 0.85 is a good start.
+title_fuzzy_threshold: 0.85
+
+# Minimum yearly salary in USD.
+min_salary: 130000
+
+# If a posting shows a range (e.g. $120k-$150k):
+#   max = qualifies when the TOP of the range is at least min_salary
+#   min = qualifies only when the BOTTOM of the range is at least min_salary
+salary_match: max
+
+# Many remote jobs don't list pay. true = show them in a second section of the
+# email ("Salary not listed") so you can check them yourself. false = hide them.
+include_unlisted_salary: true
+
+# Send an email even on days with no matches?
+email_if_empty: true
+
+# ---------------------------------------------------------------------
+#  LOCATION FILTER (applied to remote jobs)
+#  If a job's location text contains an "allow" word it passes. Otherwise,
+#  if it contains an "exclude" word it is dropped. Anything else passes.
+# ---------------------------------------------------------------------
+allow_location_keywords:
+  - us
+  - usa
+  - u.s.
+  - united states
+  - north america
+  - americas
+  - worldwide
+  - anywhere
+  - global
+exclude_location_keywords:
+  - canada
+  - uk
+  - united kingdom
+  - europe
+  - emea
+  - apac
+  - asia
+  - india
+  - australia
+  - germany
+  - france
+  - spain
+  - netherlands
+  - ireland
+  - brazil
+  - latam
+  - mexico
+  - philippines
+  - africa
+
+# ---------------------------------------------------------------------
+#  SOURCES
+# ---------------------------------------------------------------------
+sources:
+  jsearch: true          # Google-for-Jobs style aggregator (LinkedIn, Indeed, Glassdoor, etc.). Needs API key.
+  remotive: true         # remotive.com (free, no key)
+  remoteok: true         # remoteok.com (free, no key)
+  weworkremotely: true   # weworkremotely.com RSS (free, no key)
+  company_boards: true   # the "companies" list below
+
+# Searches sent to JSearch. Each one uses 1 of your 200 free requests/month,
+# so 4 searches a day = ~120/month. Keep this list short and broad.
+# (A search for "Product Manager" already finds "Senior Product Manager".)
+search_queries:
+  - Product Manager
+  - Product Owner
+  - Business Process Manager
+  - Product Operations Manager
+
+# Result pages per search (10 jobs per page, 1 request each). Keep at 1 on the free plan.
+jsearch_pages: 1
+
+weworkremotely_feeds:
+  - https://weworkremotely.com/categories/remote-product-jobs.rss
+  - https://weworkremotely.com/remote-jobs.rss
+
+# ---------------------------------------------------------------------
+#  COMPANY CAREER PAGES
+#  Works for companies whose careers page runs on Greenhouse, Lever or Ashby.
+#  Find the "id" in the careers page URL:
+#     boards.greenhouse.io/XXXX   or  job-boards.greenhouse.io/XXXX  ->  ats: greenhouse, id: XXXX
+#     jobs.lever.co/XXXX                                            ->  ats: lever,      id: XXXX
+#     jobs.ashbyhq.com/XXXX                                         ->  ats: ashby,      id: XXXX
+#  These are EXAMPLES - replace them with the companies you care about.
+#  A bad id won't break anything; the email just notes that the board wasn't found.
+# ---------------------------------------------------------------------
+companies:
+  - { name: Stripe,  ats: greenhouse, id: stripe }
+  - { name: Airbnb,  ats: greenhouse, id: airbnb }
+  - { name: Figma,   ats: greenhouse, id: figma }
+  - { name: Ramp,    ats: ashby,      id: ramp }
+  - { name: Notion,  ats: ashby,      id: notion }
+  - { name: Palantir, ats: lever,     id: palantir }

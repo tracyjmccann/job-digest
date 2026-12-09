@@ -1,0 +1,31 @@
+name: Daily job digest
+
+on:
+  schedule:
+    # Two triggers so it stays at 8:00 AM Central all year despite daylight saving.
+    # 13:00 UTC = 8 AM during daylight saving; 14:00 UTC = 8 AM in winter.
+    # The script only proceeds on the one that is actually 8 AM in Kansas City.
+    # (Minute :03 instead of :00 because GitHub is busiest on the hour.)
+    - cron: "3 13,14 * * *"
+  workflow_dispatch:   # adds a "Run workflow" button so you can test it any time
+
+jobs:
+  digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - run: python job_digest.py
+        env:
+          JSEARCH_API_KEY: ${{ secrets.JSEARCH_API_KEY }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          # Only enforce the 8 AM check for scheduled runs; manual runs always go.
+          ONLY_IF_LOCAL_HOUR: ${{ github.event_name == 'schedule' && '8' || '' }}
