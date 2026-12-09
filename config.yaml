@@ -22,12 +22,14 @@ lookback_hours: 24
 # To add a title, add a new line starting with "- ".
 job_titles:
   - Product Manager
+  - Associate Product Manager
   - Senior Product Manager
   - Lead Product Owner
   - Principal Product Owner
   - Senior Product Owner
   - Business Process Manager
   - Product Operations Manager
+  - Business Process Analyst
   # - Product Owner          # <- remove the "#" to also catch plain "Product Owner"
 
 # Skip any title containing one of these words.
@@ -35,13 +37,15 @@ exclude_title_keywords:
   - intern
   - internship
   # - associate
-  # - director
+  - director
+  - executive
+  - president
 
 # 0.0 - 1.0. Higher = stricter about misspellings/variants. 0.85 is a good start.
 title_fuzzy_threshold: 0.85
 
 # Minimum yearly salary in USD.
-min_salary: 130000
+min_salary: 132000
 
 # If a posting shows a range (e.g. $120k-$150k):
 #   max = qualifies when the TOP of the range is at least min_salary
@@ -70,6 +74,7 @@ allow_location_keywords:
   - worldwide
   - anywhere
   - global
+  - kansas
 exclude_location_keywords:
   - canada
   - uk
@@ -107,8 +112,8 @@ sources:
 search_queries:
   - Product Manager
   - Product Owner
-  - Business Process Manager
-  - Product Operations Manager
+  - Business Process
+  - Product Operations
 
 # Result pages per search (10 jobs per page, 1 request each). Keep at 1 on the free plan.
 jsearch_pages: 1
