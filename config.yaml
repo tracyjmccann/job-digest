@@ -139,3 +139,17 @@ companies:
   - { name: Ramp,    ats: ashby,      id: ramp }
   - { name: Notion,  ats: ashby,      id: notion }
   - { name: Palantir, ats: lever,     id: palantir }
+  - { name: Dropbox,    ats: greenhouse, id: dropbox }
+  - { name: Coinbase,   ats: greenhouse, id: coinbase }
+  - { name: Cloudflare, ats: greenhouse, id: cloudflare }
+  - { name: Asana,      ats: greenhouse, id: asana }
+  - { name: Gusto,      ats: greenhouse, id: gusto }
+  - { name: Twilio,     ats: greenhouse, id: twilio }
+  - { name: Reddit,     ats: greenhouse, id: reddit }
+  - { name: Discord,    ats: greenhouse, id: discord }
+  - { name: GitLab,     ats: greenhouse, id: gitlab }
+  - { name: Zapier,     ats: ashby,      id: zapier }
+  - { name: Webflow,    ats: greenhouse, id: webflow }
+  - { name: Linear,     ats: ashby,      id: linear }
+  - { name: Vercel,     ats: greenhouse, id: vercel }
+  - { name: Supabase,   ats: ashby,      id: supabase }
