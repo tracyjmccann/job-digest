@@ -30,6 +30,7 @@ job_titles:
   - Business Process Manager
   - Product Operations Manager
   - Business Process Analyst
+  - Product Operations Analyst
   # - Product Owner          # <- remove the "#" to also catch plain "Product Owner"
 
 # Skip any title containing one of these words.
