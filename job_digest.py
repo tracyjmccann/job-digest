@@ -443,6 +443,10 @@ def dedupe(jobs):
     return list(best.values())
 
 
+def source_group(source: str) -> str:
+    return "Company career pages" if " careers (" in source else source
+
+
 def collect(cfg, errors):
     src = cfg.get("sources", {})
     raw = []
@@ -479,17 +483,30 @@ def collect(cfg, errors):
     return raw
 
 
-def filter_jobs(raw, cfg):
+def filter_jobs(raw, cfg, stats=None):
+    """stats (optional) is filled with per-source counts so the email can show where listings were lost."""
     cutoff = datetime.now(timezone.utc) - timedelta(hours=cfg.get("lookback_hours", 24))
     keep = []
+    stats = stats if stats is not None else {}
     for j in raw:
-        if not j.url or not j.posted or j.posted < cutoff:
+        st = stats.setdefault(source_group(j.source),
+                              {"fetched": 0, "no_date": 0, "recent": 0, "title": 0, "kept": 0})
+        st["fetched"] += 1
+        if not j.url:
             continue
+        if not j.posted:
+            st["no_date"] += 1
+            continue
+        if j.posted < cutoff:
+            continue
+        st["recent"] += 1
         if not title_matches(j.title, cfg["job_titles"], cfg.get("exclude_title_keywords", []),
                              cfg.get("title_fuzzy_threshold", 0.85)):
             continue
+        st["title"] += 1
         if not location_ok(j.location, cfg):
             continue
+        st["kept"] += 1
         keep.append(j)
     return dedupe(keep)
 
@@ -501,7 +518,7 @@ def esc(s):
     return html.escape(str(s or ""))
 
 
-def build_email(with_salary, unlisted, errors, cfg):
+def build_email(with_salary, unlisted, errors, cfg, stats=None):
     tz = ZoneInfo(cfg.get("timezone", "America/Chicago"))
     today = datetime.now(tz).strftime("%a %b %d, %Y")
 
@@ -535,6 +552,17 @@ def build_email(with_salary, unlisted, errors, cfg):
     section(f"Remote, salary ${cfg['min_salary']:,}+", with_salary)
     if cfg.get("include_unlisted_salary", True):
         section("Remote, matching title, salary not listed", unlisted)
+    if stats:
+        lines = []
+        for name, st in stats.items():
+            line = (f"{name}: {st['fetched']} fetched, {st['recent']} posted in last "
+                    f"{cfg.get('lookback_hours', 24)}h, {st['title']} matched title, {st['kept']} kept")
+            if st["no_date"]:
+                line += f" ({st['no_date']} had no posting date and were skipped)"
+            lines.append(line)
+        parts_html.append('<hr><p style="color:#777;font-size:12px"><b>Run summary:</b><br>' +
+                          "<br>".join(esc(l) for l in lines) + "</p>")
+        parts_txt.append("Run summary:\n" + "\n".join(lines) + "\n")
     if errors:
         parts_html.append('<hr><p style="color:#a00;font-size:12px"><b>Heads up:</b><br>' +
                           "<br>".join(esc(e) for e in errors) + "</p>")
@@ -580,7 +608,8 @@ def main():
 
     errors = []
     raw = collect(cfg, errors)
-    matches = filter_jobs(raw, cfg)
+    stats = {}
+    matches = filter_jobs(raw, cfg, stats)
 
     for j in matches:  # structured Greenhouse pay data, only for jobs that already matched
         if j.salary_low is None and j.salary_high is None and "gh_id" in j.extra:
@@ -591,7 +620,7 @@ def main():
     unlisted = sorted((j for j in matches if salary_status(j, cfg) == "unlisted"),
                       key=lambda j: j.posted, reverse=True)
 
-    subject, text_body, html_body, total = build_email(with_salary, unlisted, errors, cfg)
+    subject, text_body, html_body, total = build_email(with_salary, unlisted, errors, cfg, stats)
     print(f"\n{len(with_salary)} with qualifying salary, {len(unlisted)} salary not listed.")
 
     if args.dry_run:
