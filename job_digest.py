@@ -203,6 +203,27 @@ JSEARCH_TIMEOUT = 90  # seconds; JSearch is sometimes slow, and the other source
 JSEARCH_ATTEMPTS = 2  # one retry after a timeout
 
 
+REMOTE_PHRASES = re.compile(
+    r"\b(fully remote|100% remote|remote[- ]first|remote position|remote role|remote opportunity|"
+    r"remote job|work from home|work remotely|work from anywhere|this is a remote|remote \(us|us remote|remote, us)\b",
+    re.I,
+)
+
+
+def jsearch_is_remote(d) -> str:
+    """Returns 'flag', 'text' or '' (not remote). JSearch's job_is_remote flag has proved unreliable."""
+    if d.get("job_is_remote"):
+        return "flag"
+    head = f"{d.get('job_title') or ''} {d.get('job_location') or ''}".lower()
+    if "hybrid" in head:
+        return ""
+    if "remote" in head or "work from home" in head:
+        return "text"
+    if REMOTE_PHRASES.search((d.get("job_description") or "")[:4000]):
+        return "text"
+    return ""
+
+
 def fetch_jsearch(cfg, api_key, errors):
     """Each search runs on its own, so one slow or failed query doesn't lose the others."""
     jobs = []
@@ -239,12 +260,14 @@ def fetch_jsearch(cfg, api_key, errors):
         if not isinstance(rows, list):
             errors.append(f"JSearch search '{q}': unexpected response format")
             continue
-        not_remote = no_date = 0
+        not_remote = no_date = via_text = 0
         for d in rows:
-            # work_from_home=true already limits the search; only skip rows explicitly marked non-remote
-            if d.get("job_is_remote") is False:
+            kind = jsearch_is_remote(d)
+            if not kind:
                 not_remote += 1
                 continue
+            if kind == "text":
+                via_text += 1
             if not parse_dt(d.get("job_posted_at_timestamp") or d.get("job_posted_at_datetime_utc")):
                 no_date += 1
             job = Job(
@@ -263,14 +286,20 @@ def fetch_jsearch(cfg, api_key, errors):
                 set_salary(job, salary_from_description(d.get("job_description")))
             jobs.append(job)
         note = f"JSearch '{q}': {len(rows)} results returned"
+        if via_text:
+            note += f", {via_text} accepted as remote from their text (flag was false)"
         if not_remote:
-            note += f", {not_remote} marked not remote"
+            note += f", {not_remote} skipped as not remote"
         if no_date:
             note += f", {no_date} without a usable posting date"
         if rows:
             hint = sorted(k for k in rows[0] if any(w in k for w in ("post", "date", "remote", "time")))
             note += f" (date/remote fields: {', '.join(hint) or 'none found'})"
         DIAG.append(note)
+        for d in rows[:3]:
+            DIAG.append("   sample: " + " | ".join([
+                str(d.get("job_title"))[:50], str(d.get("job_location")), f"is_remote={d.get('job_is_remote')}",
+                f"posted={d.get('job_posted_at')}"]))
     return jobs
 
 
