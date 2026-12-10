@@ -219,6 +219,8 @@ def jsearch_is_remote(d) -> str:
         return ""
     if "remote" in head or "work from home" in head:
         return "text"
+    if str(d.get("job_location") or "").strip().lower() in ("anywhere", "worldwide", "remote"):
+        return "text"  # JSearch labels work-from-home results "Anywhere"
     if REMOTE_PHRASES.search((d.get("job_description") or "")[:4000]):
         return "text"
     return ""
@@ -239,7 +241,7 @@ def fetch_jsearch(cfg, api_key, errors):
                     params={
                         "query": f"{q} remote",
                         "num_pages": str(cfg.get("jsearch_pages", 1)),
-                        "date_posted": "3days",  # we filter to lookback_hours ourselves
+                        "date_posted": cfg.get("jsearch_date_posted", "today"),  # "today" = past 24h; also: 3days, week, month
                         "work_from_home": "true",
                         "country": "us",
                     },
@@ -535,8 +537,10 @@ def filter_jobs(raw, cfg, stats=None):
     stats = stats if stats is not None else {}
     for j in raw:
         st = stats.setdefault(source_group(j.source),
-                              {"fetched": 0, "no_date": 0, "recent": 0, "title": 0, "kept": 0})
+                              {"fetched": 0, "no_date": 0, "recent": 0, "title": 0, "kept": 0, "newest": None})
         st["fetched"] += 1
+        if j.posted and (st["newest"] is None or j.posted > st["newest"]):
+            st["newest"] = j.posted
         if not j.url:
             continue
         if not j.posted:
@@ -602,6 +606,9 @@ def build_email(with_salary, unlisted, errors, cfg, stats=None):
         for name, st in stats.items():
             line = (f"{name}: {st['fetched']} fetched, {st['recent']} posted in last "
                     f"{cfg.get('lookback_hours', 24)}h, {st['title']} matched title, {st['kept']} kept")
+            if st.get("newest"):
+                hours = (datetime.now(timezone.utc) - st["newest"]).total_seconds() / 3600
+                line += f"; newest listing is {hours:.0f}h old"
             if st["no_date"]:
                 line += f" ({st['no_date']} had no posting date and were skipped)"
             lines.append(line)
