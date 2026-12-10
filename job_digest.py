@@ -16,6 +16,7 @@ import os
 import re
 import smtplib
 import sys
+import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -189,30 +190,53 @@ def salary_status(job: Job, cfg) -> str:
 # Sources
 # ---------------------------------------------------------------------------
 def get_json(url, **kw):
-    r = requests.get(url, headers=kw.pop("headers", HEADERS), timeout=TIMEOUT, **kw)
-    r.raise_for_status()
+    timeout = kw.pop("timeout", TIMEOUT)
+    r = requests.get(url, headers=kw.pop("headers", HEADERS), timeout=timeout, **kw)
+    if not r.ok:
+        raise RuntimeError(f"HTTP {r.status_code} from {url.split('?')[0]}: {r.text[:200].strip()}")
     return r.json()
 
 
-def fetch_jsearch(cfg, api_key):
+JSEARCH_TIMEOUT = 90  # seconds; JSearch is sometimes slow, and the other sources are not affected
+JSEARCH_ATTEMPTS = 2  # one retry after a timeout
+
+
+def fetch_jsearch(cfg, api_key, errors):
+    """Each search runs on its own, so one slow or failed query doesn't lose the others."""
     jobs = []
     headers = {"X-RapidAPI-Key": api_key, "X-RapidAPI-Host": "jsearch.p.rapidapi.com"}
     for q in cfg["search_queries"]:
-        data = get_json(
-            "https://jsearch.p.rapidapi.com/search-v2",
-            headers=headers,
-            params={
-                "query": f"{q} remote",
-                "num_pages": str(cfg.get("jsearch_pages", 1)),
-                "date_posted": "3days",  # we filter to lookback_hours ourselves
-                "work_from_home": "true",
-                "country": "us",
-            },
-        )
+        data, last_err = None, None
+        for attempt in range(1, JSEARCH_ATTEMPTS + 1):
+            try:
+                data = get_json(
+                    "https://jsearch.p.rapidapi.com/search-v2",
+                    headers=headers,
+                    timeout=JSEARCH_TIMEOUT,
+                    params={
+                        "query": f"{q} remote",
+                        "num_pages": str(cfg.get("jsearch_pages", 1)),
+                        "date_posted": "3days",  # we filter to lookback_hours ourselves
+                        "work_from_home": "true",
+                        "country": "us",
+                    },
+                )
+                break
+            except requests.exceptions.RequestException as e:  # timeouts / connection drops: retry once
+                last_err = e
+                print(f"[JSearch] '{q}' attempt {attempt} failed: {e}", file=sys.stderr)
+                time.sleep(5)
+            except Exception as e:  # HTTP errors (403, 429...) won't improve on retry
+                last_err = e
+                break
+        if data is None:
+            errors.append(f"JSearch search '{q}': {last_err}")
+            continue
         result = data.get("data") if isinstance(data, dict) else None
         rows = result.get("jobs") if isinstance(result, dict) else None
         if not isinstance(rows, list):
-            raise ValueError("Unexpected JSearch response: expected data.jobs to be a list")
+            errors.append(f"JSearch search '{q}': unexpected response format")
+            continue
         for d in rows:
             if not d.get("job_is_remote"):
                 continue
@@ -443,7 +467,7 @@ def collect(cfg, errors):
     if src.get("jsearch"):
         key = os.environ.get("JSEARCH_API_KEY", "").strip()
         if key:
-            run("JSearch", lambda: fetch_jsearch(cfg, key))
+            run("JSearch", lambda: fetch_jsearch(cfg, key, errors))
         else:
             errors.append("JSearch skipped: JSEARCH_API_KEY secret is not set")
     if src.get("remotive"):
@@ -582,4 +606,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
