@@ -199,18 +199,21 @@ def fetch_jsearch(cfg, api_key):
     headers = {"X-RapidAPI-Key": api_key, "X-RapidAPI-Host": "jsearch.p.rapidapi.com"}
     for q in cfg["search_queries"]:
         data = get_json(
-            "https://jsearch.p.rapidapi.com/search",
+            "https://jsearch.p.rapidapi.com/search-v2",
             headers=headers,
             params={
                 "query": f"{q} remote",
-                "page": "1",
                 "num_pages": str(cfg.get("jsearch_pages", 1)),
                 "date_posted": "3days",  # we filter to lookback_hours ourselves
                 "work_from_home": "true",
                 "country": "us",
             },
         )
-        for d in data.get("data", []) or []:
+        result = data.get("data") if isinstance(data, dict) else None
+        rows = result.get("jobs") if isinstance(result, dict) else None
+        if not isinstance(rows, list):
+            raise ValueError("Unexpected JSearch response: expected data.jobs to be a list")
+        for d in rows:
             if not d.get("job_is_remote"):
                 continue
             job = Job(
@@ -579,3 +582,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
