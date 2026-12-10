@@ -197,6 +197,8 @@ def get_json(url, **kw):
     return r.json()
 
 
+DIAG: list[str] = []  # notes shown in the email's run summary
+
 JSEARCH_TIMEOUT = 90  # seconds; JSearch is sometimes slow, and the other sources are not affected
 JSEARCH_ATTEMPTS = 2  # one retry after a timeout
 
@@ -237,9 +239,14 @@ def fetch_jsearch(cfg, api_key, errors):
         if not isinstance(rows, list):
             errors.append(f"JSearch search '{q}': unexpected response format")
             continue
+        not_remote = no_date = 0
         for d in rows:
-            if not d.get("job_is_remote"):
+            # work_from_home=true already limits the search; only skip rows explicitly marked non-remote
+            if d.get("job_is_remote") is False:
+                not_remote += 1
                 continue
+            if not parse_dt(d.get("job_posted_at_timestamp") or d.get("job_posted_at_datetime_utc")):
+                no_date += 1
             job = Job(
                 title=d.get("job_title") or "",
                 company=d.get("employer_name") or "",
@@ -255,6 +262,15 @@ def fetch_jsearch(cfg, api_key, errors):
             else:
                 set_salary(job, salary_from_description(d.get("job_description")))
             jobs.append(job)
+        note = f"JSearch '{q}': {len(rows)} results returned"
+        if not_remote:
+            note += f", {not_remote} marked not remote"
+        if no_date:
+            note += f", {no_date} without a usable posting date"
+        if rows:
+            hint = sorted(k for k in rows[0] if any(w in k for w in ("post", "date", "remote", "time")))
+            note += f" (date/remote fields: {', '.join(hint) or 'none found'})"
+        DIAG.append(note)
     return jobs
 
 
@@ -560,6 +576,7 @@ def build_email(with_salary, unlisted, errors, cfg, stats=None):
             if st["no_date"]:
                 line += f" ({st['no_date']} had no posting date and were skipped)"
             lines.append(line)
+        lines += DIAG
         parts_html.append('<hr><p style="color:#777;font-size:12px"><b>Run summary:</b><br>' +
                           "<br>".join(esc(l) for l in lines) + "</p>")
         parts_txt.append("Run summary:\n" + "\n".join(lines) + "\n")
@@ -610,6 +627,8 @@ def main():
     raw = collect(cfg, errors)
     stats = {}
     matches = filter_jobs(raw, cfg, stats)
+    if cfg.get("sources", {}).get("jsearch"):
+        stats.setdefault("JSearch", {"fetched": 0, "no_date": 0, "recent": 0, "title": 0, "kept": 0})
 
     for j in matches:  # structured Greenhouse pay data, only for jobs that already matched
         if j.salary_low is None and j.salary_high is None and "gh_id" in j.extra:
