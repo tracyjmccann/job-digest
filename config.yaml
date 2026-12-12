@@ -10,7 +10,7 @@ email_to: ""
 timezone: "America/Chicago"
 
 # How far back to look for new postings.
-lookback_hours: 24
+lookback_hours: 48
 
 # ---------------------------------------------------------------------
 #  WHAT COUNTS AS A MATCH
