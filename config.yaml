@@ -76,6 +76,7 @@ allow_location_keywords:
   - anywhere
   - global
   - kansas
+  - remote
 exclude_location_keywords:
   - canada
   - uk
@@ -113,7 +114,6 @@ sources:
 search_queries:
   - Product Manager
   - Product Owner
-  - Business Process
   - Product Operations
 
 # Result pages per search (10 jobs per page, 1 request each). Keep at 1 on the free plan.
