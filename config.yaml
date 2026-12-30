@@ -171,7 +171,7 @@ companies:
   - { name: Pathward,     ats: greenhouse, id: pathward }
   - { name: Qventus,      ats: greenhouse, id: qventus }
   - { name: Reddit,       ats: greenhouse, id: reddit }
-  - { name: Rithium,      ats: greenhouse, id: rithium }
+  - { name: Rithium,      ats: greenhouse, id: rithiumliboard }
   - { name: Stripe,       ats: greenhouse, id: stripe }
   - { name: Submittable,  ats: greenhouse, id: submittable }
   - { name: TailScale,    ats: greenhouse, id: tailscale }
