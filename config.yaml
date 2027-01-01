@@ -143,6 +143,7 @@ companies:
   - { name: HomeraHealth, ats: ashby,      id: homera-health }
   - { name: IntegratedHealth, ats: ashby,  id: integratedhealth }
   - { name: JuniperSquare,ats: ashby,      id: junipersquare } 
+  - { name: Lumin,        ats: ashby,      id: lumin-digital }
   - { name: MeridianLink, ats: ashby,      id: meridianlink }
   - { name: Reflow,       ats: ashby,      id: reflow }
   - { name: Rentana,      ats: ashby,      id: rentana-io }
