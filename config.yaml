@@ -134,6 +134,7 @@ weworkremotely_feeds:
 #  A bad id won't break anything; the email just notes that the board wasn't found.
 # ---------------------------------------------------------------------
 companies:
+  - { name: Ascertain,    ats: ashby,      id: ascertain }  
   - { name: Assured,      ats: ashby,      id: assured }  
   - { name: CodeMetal,    ats: ashby,      id: code-metal }
   - { name: DailyPay,     ats: ashby,      id: dailypay }
